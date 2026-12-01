@@ -1,0 +1,16 @@
+node_modules/
+.firebase/
+.env
+.env.*
+!.env.example
+.aistudio/
+scratch/
+*.log
+*.bak
+*.pem
+*.key
+*.keystore
+*.jks
+*backup*
+.DS_Store
+Thumbs.db

@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Monopoly Digital Banking</title>
+    <meta name="description" content="Multiplayer Monopoly Digital Banking web app with Web NFC card linking, real-time sync, +$200 GO button, and live transaction ledger.">
+    <script>
+        // Force unregister any legacy service workers and clear cache storage
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                for (var r of registrations) { r.unregister(); }
+            });
+        }
+        if ('caches' in window) {
+            caches.keys().then(function(names) {
+                for (var name of names) { caches.delete(name); }
+            });
+        }
+    </script>
+    <link rel="icon" type="image/jpeg" href="assets/logo.jpg">
+    <link rel="apple-touch-icon" href="assets/logo.jpg">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1F1E1A">
+    <link rel="stylesheet" href="css/style.css?v=3.6">
+    <!-- Tailwind CSS CDN for utility helpers -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        flame: '#F34213',
+                        umber: '#3D3B30',
+                        slateCard: '#4D5061',
+                        rose: '#DB7F8E',
+                        cream: '#E9EDDE',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="app-viewport">
+        <!-- Persistent Top Header -->
+        <header class="app-header">
+            <div class="brand-badge">
+                <img src="assets/logo.jpg" alt="Logo" class="brand-logo-img">
+                <span>MONOPOLY <span class="text-flame font-bold">BANK</span></span>
+            </div>
+            
+            <div class="header-actions">
+                <button id="btn-toggle-sound" class="icon-btn" title="Toggle Sound">
+                    <span id="sound-icon">🔊</span>
+                </button>
+
+                <button id="btn-header-leave" class="hidden icon-btn text-xs px-2.5 w-auto text-rose hover:text-white" title="Leave Room">
+                    🚪 Exit
+                </button>
+
+                <button id="btn-header-close-room" class="hidden icon-btn text-xs px-2.5 w-auto text-flame border-flame/40 hover:bg-flame hover:text-white font-bold" title="Close and Delete Room">
+                    🛑 Close Room
+                </button>
+            </div>
+        </header>
+
+        <!-- SCREEN 1: Welcome & Mode Selection -->
+        <main id="screen-welcome" class="app-screen active">
+            <div class="welcome-hero">
+                <div class="hero-logo-wrapper">
+                    <img src="assets/logo.jpg" alt="Monopoly Banking Logo" class="hero-logo-img">
+                </div>
+                <h1 class="hero-title">MONOPOLY</h1>
+                <p class="hero-subtitle">Multiplayer Contactless Digital Banking</p>
+            </div>
+
+            <div class="welcome-menu-grid">
+                <button id="btn-nav-create" class="menu-card-btn btn-primary-action">
+                    <div class="menu-card-icon">🏛️</div>
+                    <div class="menu-card-content">
+                        <h3>Host New Game</h3>
+                        <p>Generate a 4-digit room code and bank rules</p>
+                    </div>
+                </button>
+
+                <button id="btn-nav-join" class="menu-card-btn">
+                    <div class="menu-card-icon">📱</div>
+                    <div class="menu-card-content">
+                        <h3>Join Game</h3>
+                        <p>Enter 4-digit code and pick your token</p>
+                    </div>
+                </button>
+            </div>
+
+            <div class="welcome-features">
+                <div class="feature-pill">
+                    <span class="feat-icon">📡</span>
+                    <span class="feat-title">Web NFC Tap</span>
+                </div>
+                <div class="feature-pill">
+                    <span class="feat-icon">⚡</span>
+                    <span class="feat-title">+$200 GO</span>
+                </div>
+                <div class="feature-pill">
+                    <span class="feat-icon">🔄</span>
+                    <span class="feat-title">Realtime Sync</span>
+                </div>
+            </div>
+
+            <div class="mt-8 text-center">
+                <p class="text-xs text-cream/70">
+                    Works on all phones. Fast transfers via NFC tap or 6-digit code.
+                </p>
+            </div>
+        </main>
+
+        <!-- SCREEN 2: Host Game Creation -->
+        <main id="screen-host-create" class="app-screen hidden">
+            <div class="form-card">
+                <div class="flex items-center justify-between mb-4">
+                    <button type="button" class="btn-back-to-welcome text-xs text-rose font-bold flex items-center gap-1">
+                        ← Back
+                    </button>
+                    <span class="text-xs text-cream/60 uppercase font-semibold">Game Setup</span>
+                </div>
+
+                <h2 class="screen-title">Create Banker Room</h2>
+                <p class="screen-desc">Players will connect to this 4-digit room code.</p>
+
+                <div class="code-display-box">
+                    <div class="text-xs text-rose font-bold uppercase mb-1">Your 4-Digit Room Code</div>
+                    <div id="host-generated-code" class="code-display-number">4829</div>
+                    <div class="text-[11px] text-cream/70 mt-1">Share this with everyone at the table</div>
+                </div>
+
+                <form id="form-host-create">
+                    <div class="form-group">
+                        <label class="form-label">Banker / Host Name</label>
+                        <input type="text" id="host-player-name" class="form-input" placeholder="e.g. Rich Uncle Pennybags" required maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Starting Cash per Player</label>
+                        <select id="host-starting-cash" class="form-select">
+                            <option value="1500" selected>$1,500 (Standard Monopoly)</option>
+                            <option value="2000">$2,000 (Fast Game)</option>
+                            <option value="2500">$2,500 (Tycoon Edition)</option>
+                            <option value="1000">$1,000 (Hardcore)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Pass GO Bonus</label>
+                        <select id="host-go-amount" class="form-select">
+                            <option value="200" selected>+$200 (Standard)</option>
+                            <option value="400">+$400 (Double GO)</option>
+                            <option value="300">+$300</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="flex items-center gap-2 cursor-pointer text-sm text-cream/80">
+                            <input type="checkbox" id="host-enable-free-parking" checked class="w-4 h-4 rounded text-flame bg-umber border-slateCard">
+                            <span>Enable Free Parking Jackpot Pot</span>
+                        </label>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Choose Your Token</label>
+                        <div id="host-token-list" class="token-grid">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit-action">
+                        Launch Room & Open Banking
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- SCREEN 3: Join Room -->
+        <main id="screen-join-room" class="app-screen hidden">
+            <div class="form-card">
+                <div class="flex items-center justify-between mb-4">
+                    <button type="button" class="btn-back-to-welcome text-xs text-rose font-bold flex items-center gap-1">
+                        ← Back
+                    </button>
+                    <span class="text-xs text-cream/60 uppercase font-semibold">Join Game</span>
+                </div>
+
+                <h2 class="screen-title">Join Monopoly Room</h2>
+                <p class="screen-desc">Enter the 4-digit code shown on the host's screen.</p>
+
+                <form id="form-join-room">
+                    <div class="form-group">
+                        <label class="form-label">4-Digit Room Code</label>
+                        <input type="tel" id="join-room-code" class="form-input text-center font-mono text-2xl font-bold tracking-widest text-flame" placeholder="0000" maxlength="4" pattern="[0-9]{4}" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Your Player Name</label>
+                        <input type="text" id="join-player-name" class="form-input" placeholder="e.g. Alice" required maxlength="20">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Choose Your Token</label>
+                        <div id="join-token-list" class="token-grid">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit-action">
+                        Connect & Issue Digital Card
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- SCREEN 4: Game Waiting Lobby (Before Host Launches) -->
+        <main id="screen-lobby" class="app-screen hidden">
+            <div class="lobby-header-card">
+                <div class="lobby-badge">
+                    <span class="lobby-pulse-dot"></span>
+                    <span id="lobby-status-label" class="uppercase text-xs font-bold tracking-wider text-flame">Game Waiting Room</span>
+                </div>
+                
+                <div class="lobby-room-display">
+                    <div class="text-xs text-cream/60 uppercase tracking-widest font-bold">Room Code</div>
+                    <div class="lobby-room-code-row">
+                        <span id="lobby-room-code" class="lobby-big-code">----</span>
+                        <button type="button" id="btn-lobby-copy" class="btn-lobby-share" title="Copy Room Invite Link">
+                            📋 Copy Link
+                        </button>
+                    </div>
+                </div>
+
+                <div class="lobby-rules-summary">
+                    <div class="lobby-rule-item">
+                        <span class="text-xs text-cream/60">Starting Cash</span>
+                        <span id="lobby-starting-cash" class="font-mono font-bold text-cream">$1,500</span>
+                    </div>
+                    <div class="lobby-rule-item">
+                        <span class="text-xs text-cream/60">Pass GO</span>
+                        <span id="lobby-go-salary" class="font-mono font-bold text-cream">+$200</span>
+                    </div>
+                    <div class="lobby-rule-item">
+                        <span class="text-xs text-cream/60">Free Parking</span>
+                        <span id="lobby-pot-status" class="font-mono font-bold text-cream">Pot Active</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Joined Players Section -->
+            <div class="lobby-players-section">
+                <div class="section-header">
+                    <span class="section-title">Players in Lobby</span>
+                    <span id="lobby-player-count" class="text-xs font-mono font-bold text-flame bg-flame/15 border border-flame/30 px-2.5 py-0.5 rounded-full">0 Players</span>
+                </div>
+                <p class="text-xs text-cream/60 mb-3">All joined players wait here until the Host launches the game.</p>
+                
+                <div id="lobby-roster-list" class="roster-list">
+                    <!-- Populated dynamically with joined players -->
+                </div>
+            </div>
+
+            <!-- Host vs Non-Host Lobby Controls -->
+            <div class="lobby-bottom-actions mt-6">
+                <!-- Shown exclusively to Host -->
+                <div id="lobby-host-controls" class="hidden">
+                    <button type="button" id="btn-lobby-start-game" class="btn-submit-action text-base py-3.5 shadow-lg shadow-flame/30 font-extrabold flex items-center justify-center gap-2">
+                        <span>🚀</span> Start Game for Everyone
+                    </button>
+                    <button type="button" id="btn-lobby-close-room" class="w-full mt-3 py-2.5 px-4 bg-transparent hover:bg-flame/15 text-flame border border-flame/40 font-bold rounded-xl text-xs transition">
+                        🛑 Cancel & Delete Room
+                    </button>
+                </div>
+
+                <!-- Shown exclusively to Non-Host Players -->
+                <div id="lobby-player-controls" class="hidden text-center">
+                    <div class="lobby-waiting-banner">
+                        <div class="lobby-spinner"></div>
+                        <div>
+                            <div class="font-bold text-cream text-sm">Waiting for Host to start...</div>
+                            <div class="text-xs text-cream/60 mt-0.5">The game & Banker election will begin as soon as the host launches the table.</div>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-lobby-leave" class="w-full mt-4 py-2.5 px-4 bg-slateCard/80 hover:bg-slateCard text-cream font-bold rounded-xl text-xs border border-border-color transition">
+                        🚪 Leave Lobby
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- SCREEN 5: Main Player Banking Dashboard -->
+        <main id="screen-dashboard" class="app-screen hidden">
+            <!-- Top Dashboard Bar -->
+            <div class="dashboard-top-info">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-cream/70">ROOM:</span>
+                    <span id="dash-room-code" class="room-tag">----</span>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <button id="ambient-nfc-indicator" class="ambient-nfc-pill hidden" type="button" title="NFC Tap-to-Pay">
+                        <span class="nfc-pulse-dot"></span> <span>Tap Card to Pay</span>
+                    </button>
+                    <button id="btn-quick-share" class="icon-btn text-xs px-2.5 w-auto" title="Copy Invite Link">
+                        <span>🔗 Invite</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- BANKER CONTROL PANEL (Exclusive to Elected Banker) -->
+            <div id="banker-control-panel" class="banker-panel hidden">
+                <div class="banker-panel-header">
+                    <div class="flex items-center gap-2">
+                        <span class="text-2xl">🏛️</span>
+                        <div>
+                            <div class="text-xs font-bold text-flame uppercase tracking-wider">Official Banker Controls</div>
+                            <div class="text-[11px] text-cream/70">You hold the Bank & approve transactions</div>
+                        </div>
+                    </div>
+                    <span id="banker-pending-badge" class="badge-pending hidden">0 Pending</span>
+                </div>
+
+                <!-- Banker Toggle for Player-to-Player Auto Approval -->
+                <div class="banker-toggle-row">
+                    <div class="text-left">
+                        <div class="text-xs font-bold text-cream">Allow Player-to-Player Transfers</div>
+                        <div class="text-[11px] text-cream/60">Rent & trades execute without manual approval</div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="toggle-banker-auto-p2p">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+
+                <div class="banker-security-note">
+                    🔒 Bank payouts (+GO salary, Free Parking, Dividends) <strong>ALWAYS</strong> require your approval.
+                </div>
+
+                <!-- PENDING APPROVAL REQUEST CARDS -->
+                <div id="banker-pending-container" class="space-y-2.5 mt-3 hidden">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- BANKER NFC CARD ISSUER SECTION (For players without NFC phones) -->
+                <div class="mt-3.5 pt-3 border-t border-border-color">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="text-xs font-bold text-cream flex items-center gap-1.5">
+                            <span>📡</span> Issue Cards for Players
+                        </div>
+                        <span class="text-[10px] text-cream/60">For players without NFC</span>
+                    </div>
+                    <div id="banker-player-nfc-list" class="space-y-1.5">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- PLAYER PENDING REQUEST BANNER (Visible when player has an active pending request) -->
+            <div id="player-pending-banner" class="player-pending-banner hidden">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="pending-spinner">⏳</span>
+                        <div>
+                            <div class="text-xs font-bold text-cream" id="player-pending-title">Awaiting Banker Approval...</div>
+                            <div class="text-[11px] text-cream/70" id="player-pending-desc">Your request was sent to the Banker.</div>
+                        </div>
+                    </div>
+                    <span id="player-pending-amt" class="font-mono font-bold text-flame text-sm">$0</span>
+                </div>
+            </div>
+
+            <!-- DIGITAL MONOPOLY BANKING CARD -->
+            <div id="banking-card" class="monopoly-bank-card">
+                <div class="card-top-row">
+                    <div class="card-bank-brand">
+                        <img src="assets/logo.jpg" alt="Logo" class="card-brand-logo"> MONOPOLY BANK
+                    </div>
+                    <div id="card-nfc-status" class="card-nfc-badge">
+                        <span class="nfc-tag-inactive">📡 Tap NFC to link</span>
+                    </div>
+                </div>
+
+                <div class="card-chip-nfc">
+                    <div class="emv-chip"></div>
+                    <div class="nfc-wave-icon">📡</div>
+                </div>
+
+                <div class="card-balance-section">
+                    <div class="balance-label">Current Cash Balance</div>
+                    <div id="card-player-balance" class="balance-value">$1,500</div>
+                </div>
+
+                <div class="card-bottom-row">
+                    <div class="card-player-info">
+                        <div id="card-token-emoji" class="card-avatar-pill">🎩</div>
+                        <div class="card-player-text">
+                            <div id="card-player-name" class="card-holder-name">Player</div>
+                            <div id="card-token-label" class="card-token-title">Top Hat</div>
+                        </div>
+                    </div>
+
+                    <div class="card-code-container">
+                        <div class="card-code-label">Player Code</div>
+                        <div class="flex items-center gap-1 justify-end">
+                            <span id="card-player-code" class="card-code-value">000 000</span>
+                            <button id="btn-copy-player-code" class="text-cream/60 hover:text-white text-xs p-1" title="Copy 6-digit code">📋</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SATISFYING +$200 GO BUTTON -->
+            <div class="go-button-section">
+                <button id="btn-pass-go" class="btn-pass-go-hero" type="button">
+                    <div class="go-left-col">
+                        <div class="go-red-badge">GO</div>
+                        <div class="go-text-col">
+                            <div class="go-main-title">COLLECT SALARY</div>
+                            <div class="go-sub-title">Pass GO as you journey across the board</div>
+                        </div>
+                    </div>
+                    <div id="go-btn-amount" class="go-amount-badge">+$200</div>
+                </button>
+            </div>
+
+            <!-- CLEAN 2-ACTION TILES -->
+            <div class="grid grid-cols-2 gap-3 mt-4">
+                <button id="btn-open-transfer" class="action-tile-btn !py-4">
+                    <span class="tile-icon text-2xl">💸</span>
+                    <span class="tile-label text-sm">Send Money</span>
+                </button>
+
+                <button id="btn-open-bank-ops" class="action-tile-btn !py-4">
+                    <span class="tile-icon text-2xl">🏛️</span>
+                    <span class="tile-label text-sm">Bank Ops</span>
+                </button>
+            </div>
+
+            <!-- Free Parking Pot Status -->
+            <div id="free-parking-display" class="free-parking-banner">
+                <span class="pot-label">🚗 Free Parking Jackpot Pot:</span>
+                <span id="free-parking-pot-amt" class="pot-value">$0</span>
+            </div>
+
+            <!-- PLAYERS IN ROOM ROSTER -->
+            <div class="section-header">
+                <span class="section-title">Players at Table</span>
+                <span id="player-count-badge" class="text-xs text-cream/60">0 players</span>
+            </div>
+
+            <div id="roster-container" class="roster-list">
+                <!-- Populated dynamically -->
+            </div>
+
+            <!-- LIVE REALTIME TRANSACTION FEED -->
+            <div class="section-header">
+                <span class="section-title">Live Transaction Ledger</span>
+                <div class="feed-tabs">
+                    <button id="tab-feed-all" class="feed-tab-btn active">All</button>
+                    <button id="tab-feed-mine" class="feed-tab-btn">My Feed</button>
+                </div>
+            </div>
+
+            <div id="transaction-feed" class="tx-feed-container">
+                <!-- Transactions stream -->
+            </div>
+        </main>
+
+        <!-- MODAL: Instant Money Transfer -->
+        <div id="modal-transfer" class="modal-overlay hidden">
+            <div class="modal-content-drawer">
+                <div class="modal-header">
+                    <h3 class="modal-title">💸 Send Money</h3>
+                    <button type="button" class="btn-close-modal">✕</button>
+                </div>
+
+                <form id="form-execute-transfer">
+                    <!-- NFC Tap to Select Button (if Web NFC is supported) -->
+                    <div id="nfc-transfer-prompt" class="mb-3">
+                        <button type="button" id="btn-transfer-nfc-tap" class="w-full py-2.5 px-3 bg-slateCard/90 border border-border-color rounded-xl flex items-center justify-center gap-2 text-xs font-bold text-cream hover:border-flame transition">
+                            <span>📡</span> Tap Recipient's Physical Card (NFC)
+                        </button>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Recipient</label>
+                        <select id="transfer-recipient-select" class="form-select">
+                            <!-- Populated with players + The Bank -->
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Or Enter 6-Digit Player Code</label>
+                        <input type="tel" id="transfer-code-input" class="form-input font-mono text-center tracking-widest text-flame" placeholder="Optional 6-digit code" maxlength="6">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Amount ($)</label>
+                        <input type="number" id="transfer-amount-input" class="form-input text-2xl font-mono font-bold text-flame text-center" placeholder="0" min="1" required>
+                    </div>
+
+                    <!-- Amount Quick Presets -->
+                    <div class="preset-buttons">
+                        <button type="button" class="preset-amt-btn" data-amount="10">+$10</button>
+                        <button type="button" class="preset-amt-btn" data-amount="50">+$50</button>
+                        <button type="button" class="preset-amt-btn" data-amount="100">+$100</button>
+                        <button type="button" class="preset-amt-btn" data-amount="200">+$200</button>
+                        <button type="button" class="preset-amt-btn" data-amount="500">+$500</button>
+                    </div>
+
+                    <!-- Touch Numeric Keypad -->
+                    <div class="keypad-grid">
+                        <button type="button" class="keypad-btn" data-key="1">1</button>
+                        <button type="button" class="keypad-btn" data-key="2">2</button>
+                        <button type="button" class="keypad-btn" data-key="3">3</button>
+                        <button type="button" class="keypad-btn" data-key="4">4</button>
+                        <button type="button" class="keypad-btn" data-key="5">5</button>
+                        <button type="button" class="keypad-btn" data-key="6">6</button>
+                        <button type="button" class="keypad-btn" data-key="7">7</button>
+                        <button type="button" class="keypad-btn" data-key="8">8</button>
+                        <button type="button" class="keypad-btn" data-key="9">9</button>
+                        <button type="button" class="keypad-btn" data-key="clear">C</button>
+                        <button type="button" class="keypad-btn" data-key="0">0</button>
+                        <button type="button" class="keypad-btn" data-key="backspace">⌫</button>
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <label class="form-label">Payment Note / Reason</label>
+                        <select id="transfer-note-input" class="form-select">
+                            <option value="Rent">🏠 Rent Payment</option>
+                            <option value="Property Purchase">📜 Property Purchase</option>
+                            <option value="Trade / Deal">🤝 Player Trade / Deal</option>
+                            <option value="Jail Bail">⛓️ Jail Fine ($50)</option>
+                            <option value="Luxury Tax">💎 Luxury / Income Tax</option>
+                            <option value="Other">💬 Other Payment</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-submit-action">
+                        Confirm & Send Transfer
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL: Bank Operations -->
+        <div id="modal-bank-ops" class="modal-overlay hidden">
+            <div class="modal-content-drawer">
+                <div class="modal-header">
+                    <h3 class="modal-title">🏛️ Bank Operations</h3>
+                    <button type="button" class="btn-close-modal">✕</button>
+                </div>
+
+                <div class="space-y-3">
+                    <button id="btn-bank-pay-tax" type="button" class="w-full p-3 bg-flame/15 border border-flame/35 rounded-xl flex items-center justify-between text-left">
+                        <div>
+                            <div class="font-bold text-flame text-sm">Pay Luxury / Income Tax</div>
+                            <div class="text-xs text-cream/70">Pay $100 to the Bank / Pot</div>
+                        </div>
+                        <span class="font-mono font-bold text-flame">-$100</span>
+                    </button>
+
+                    <button id="btn-bank-pay-jail" type="button" class="w-full p-3 bg-rose/15 border border-rose/35 rounded-xl flex items-center justify-between text-left">
+                        <div>
+                            <div class="font-bold text-rose text-sm">Pay Jail Bail</div>
+                            <div class="text-xs text-cream/70">Pay $50 to leave Jail immediately</div>
+                        </div>
+                        <span class="font-mono font-bold text-rose">-$50</span>
+                    </button>
+
+                    <button id="btn-bank-pay-custom" type="button" class="w-full p-3 bg-slateCard/70 border border-border-color rounded-xl flex items-center justify-between text-left">
+                        <div>
+                            <div class="font-bold text-cream text-sm">Custom Bank Payment</div>
+                            <div class="text-xs text-cream/60">Houses, hotels, or unowned property auction</div>
+                        </div>
+                        <span class="text-xs text-cream/70">Custom $</span>
+                    </button>
+
+                    <button id="btn-bank-collect-chance" type="button" class="w-full p-3 bg-cream/10 border border-cream/25 rounded-xl flex items-center justify-between text-left">
+                        <div>
+                            <div class="font-bold text-cream text-sm">Chance / Community Chest</div>
+                            <div class="text-xs text-cream/70">Collect bank dividend, inheritance, etc.</div>
+                        </div>
+                        <span class="text-xs text-cream font-bold">+ Collect</span>
+                    </button>
+
+                    <button id="btn-bank-collect-pot" type="button" class="w-full p-3 bg-gradient-to-r from-flame/20 to-rose/20 border border-flame/40 rounded-xl flex items-center justify-between text-left">
+                        <div>
+                            <div class="font-bold text-flame text-sm">🚗 Claim Free Parking Jackpot!</div>
+                            <div class="text-xs text-cream/70">Collect all accumulated taxes & fines</div>
+                        </div>
+                        <span id="modal-pot-amount" class="font-mono font-bold text-flame text-lg">$0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Banker Election Voting Popup -->
+        <div id="modal-banker-election" class="modal-overlay hidden">
+            <div class="modal-content-drawer max-h-[88vh] overflow-y-auto">
+                <div class="text-center mb-4">
+                    <div class="text-4xl mb-1">🏛️</div>
+                    <h3 class="text-xl font-bold text-cream">Elect The Banker</h3>
+                    <p class="text-xs text-cream/70 mt-1 max-w-xs mx-auto">
+                        All players vote to choose the Banker. The chosen Banker will approve all transactions and bank income!
+                    </p>
+                </div>
+
+                <div class="election-status-card">
+                    <div class="text-[11px] text-rose font-bold uppercase tracking-wider mb-1">Live Election Tally</div>
+                    <div id="election-status-text" class="text-xs text-cream font-medium">Cast your vote for who should hold the Bank:</div>
+                    <div id="election-leading-badge" class="mt-2 text-xs font-bold text-flame hidden">
+                        👑 Current Leader: <span id="election-leading-name">None</span> (<span id="election-leading-votes">0</span> votes)
+                    </div>
+                </div>
+
+                <div class="text-xs font-bold text-cream/80 uppercase tracking-wider mb-2">Candidates</div>
+                <div id="election-candidates-list" class="space-y-2 mb-4">
+                    <!-- Populated dynamically with candidate vote buttons -->
+                </div>
+
+                <!-- Finalize Election Action (Host or all voted) -->
+                <div id="election-host-actions" class="pt-3 border-t border-border-color">
+                    <button id="btn-finalize-election" type="button" class="btn-submit-action !py-3.5">
+                        👑 Confirm Banker & Start Game
+                    </button>
+                    <p class="text-[11px] text-center text-cream/60 mt-2" id="election-finalize-note">
+                        Host can finalize when everyone at the table has cast their vote.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Banker Approval for Room Closure -->
+        <div id="modal-closure-approval" class="modal-overlay hidden">
+            <div class="modal-content-drawer">
+                <div class="text-center mb-3">
+                    <div class="text-4xl mb-1">🚨</div>
+                    <h3 class="text-lg font-bold text-flame">Room Closure Request</h3>
+                    <p class="text-xs text-cream/70 mt-1">
+                        The Host (<strong id="closure-requester-name">Host</strong>) has requested to <strong>permanently close Room #<span id="closure-room-code">----</span></strong> and delete all player data and balances.
+                    </p>
+                </div>
+
+                <div class="bg-flame/15 border border-flame/35 rounded-xl p-3 mb-4 text-xs text-cream/80 text-center">
+                    ⚠️ <strong>Warning:</strong> Once approved, all game progress, transactions, and balances will be completely deleted for all players.
+                </div>
+
+                <div class="space-y-2">
+                    <button id="btn-approve-closure" type="button" class="w-full py-3 px-4 bg-flame hover:bg-flame/90 text-white font-bold rounded-xl text-sm transition shadow-lg">
+                        ✅ Approve & Delete All Room Data
+                    </button>
+                    <button id="btn-reject-closure" type="button" class="w-full py-2.5 px-4 bg-slateCard/80 hover:bg-slateCard text-cream font-bold rounded-xl text-xs transition border border-border-color">
+                        ❌ Reject Closure & Continue Game
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: Banker Link NFC for Player -->
+        <div id="modal-banker-link-nfc" class="modal-overlay hidden">
+            <div class="modal-content-drawer text-center">
+                <div class="nfc-radar-wrap mb-3">
+                    <div class="nfc-radar-wave"></div>
+                    <span class="text-4xl">📡</span>
+                </div>
+                <h3 class="text-lg font-bold text-cream">Link Physical Card</h3>
+                <p class="text-xs text-cream/70 mt-1 mb-4">
+                    Hold a physical NFC card steadily against the <strong>back of the Banker's phone</strong> to link it to:
+                </p>
+                <div class="bg-umber border border-border-color rounded-xl p-3 mb-5 inline-block min-w-[200px]">
+                    <div id="banker-link-target-token" class="text-3xl mb-1">🎩</div>
+                    <div id="banker-link-target-name" class="font-bold text-flame text-sm">Player Name</div>
+                    <div id="banker-link-target-code" class="text-xs text-cream/60 font-mono mt-0.5">Code: --- ---</div>
+                </div>
+                <button type="button" id="btn-cancel-banker-link" class="w-full py-2.5 px-4 bg-slateCard/80 hover:bg-slateCard text-cream font-bold rounded-xl text-xs transition border border-border-color">
+                    Cancel Scanning
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast Notifications Area -->
+        <div id="toast-container"></div>
+    </div>
+
+    <!-- Application Scripts -->
+    <script src="js/audio.js?v=3.6"></script>
+    <script src="js/firebase-config.js?v=3.6"></script>
+    <script src="js/storage-engine.js?v=3.6"></script>
+    <script src="js/nfc.js?v=3.6"></script>
+    <script src="js/app.js?v=3.6"></script>
+</body>
+</html>

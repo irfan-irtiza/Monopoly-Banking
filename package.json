@@ -1,0 +1,21 @@
+{
+  "name": "monopoly-digital-banking",
+  "version": "1.0.0",
+  "description": "Multiplayer Monopoly Digital Banking web app with Web NFC card linking, real-time sync, +$200 GO button, and live transaction ledger.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "monopoly",
+    "banking",
+    "nfc",
+    "web-nfc",
+    "firebase",
+    "multiplayer",
+    "realtime"
+  ],
+  "author": "",
+  "license": "MIT"
+}

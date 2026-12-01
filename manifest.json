@@ -1,0 +1,17 @@
+{
+  "name": "Monopoly Digital Banking",
+  "short_name": "MonopolyBank",
+  "description": "Multiplayer Contactless NFC Digital Banking for Monopoly",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1F1E1A",
+  "theme_color": "#F34213",
+  "icons": [
+    {
+      "src": "assets/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
