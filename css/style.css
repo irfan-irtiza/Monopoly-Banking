@@ -76,7 +76,7 @@ body.modal-open {
     display: flex;
     flex-direction: column;
     position: relative;
-    padding-bottom: 24px;
+    padding-bottom: 84px;
 }
 
 /* Header & Status Bar */
@@ -1606,6 +1606,171 @@ input:checked + .toggle-slider:before {
 
 @keyframes spinLobby {
     to { transform: rotate(360deg); }
+}
+
+/* PWA INSTALL COMPONENT (FLOATING CTA, WELCOME MODAL & IOS GUIDE) */
+.pwa-floating-btn {
+    position: fixed;
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, #F34213 0%, #d9360c 100%);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    border: 1.5px solid rgba(233, 237, 222, 0.35);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 18px rgba(243, 66, 19, 0.45);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+    animation: pwaFloatPop 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pwa-floating-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65), 0 0 24px rgba(243, 66, 19, 0.6);
+}
+
+.pwa-floating-btn:active {
+    transform: scale(0.96);
+}
+
+@keyframes pwaFloatPop {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.pwa-modal-drawer {
+    background: linear-gradient(180deg, #3D3B30 0%, #2b2a22 100%);
+    border-top: 2px solid rgba(243, 66, 19, 0.6);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+}
+
+.pwa-close-x {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    background: rgba(77, 80, 97, 0.55);
+    border: 1px solid var(--border-color);
+    color: var(--cream-light);
+    font-size: 0.9rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.pwa-close-x:hover {
+    background: rgba(243, 66, 19, 0.35);
+    transform: scale(1.05);
+}
+
+.pwa-app-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 16px;
+    object-fit: cover;
+    border: 1.5px solid rgba(243, 66, 19, 0.55);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 18px rgba(243, 66, 19, 0.3);
+}
+
+.pwa-benefits-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.pwa-benefit-pill {
+    background: rgba(77, 80, 97, 0.45);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--cream-light);
+}
+
+.pwa-step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pwa-step-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #3D3B30;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 10px 12px;
+}
+
+.pwa-step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--flame-primary);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pwa-ios-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(77, 80, 97, 0.65);
+    border: 1px solid rgba(233, 237, 222, 0.2);
+    color: var(--cream-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.pwa-ios-icon-box.share {
+    background: rgba(10, 132, 255, 0.16);
+    border-color: rgba(10, 132, 255, 0.45);
+    color: #0A84FF;
+}
+
+.pwa-safari-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: rgba(219, 127, 142, 0.16);
+    border: 1px solid rgba(219, 127, 142, 0.45);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--cream-light);
 }
 
 /* Responsive queries */
